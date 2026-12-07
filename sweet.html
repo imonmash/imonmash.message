@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>💌 Something sweet for you</title>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:linear-gradient(160deg,#3d1152,#7b2d6b 55%,#c2417a) fixed #3d1152;color:#fff;font-family:system-ui,Arial,sans-serif;text-align:center;overflow-x:hidden}
+main{position:relative;z-index:2;max-width:480px;margin:0 auto;padding:44px 20px 60px;min-height:100vh}
+h1{font-size:clamp(28px,8vw,42px);margin:0 0 10px}
+p{color:#ffd9ea;margin:8px 0 16px}
+input{padding:12px;font-size:18px;border-radius:10px;border:0;text-align:center;width:min(260px,85%);margin:5px}
+button{margin:8px 5px 0;padding:13px 26px;font-size:18px;font-weight:700;border:0;border-radius:999px;background:#ffd166;color:#3d1152;cursor:pointer}
+button.alt{background:transparent;color:#ffd166;border:2px solid #ffd166}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#heart{font-size:110px;background:none;border:0;cursor:pointer;margin:20px 0 0;animation:beat 1.1s infinite;color:inherit;padding:0}
+@keyframes beat{50%{transform:scale(1.15)}}
+#line{min-height:5.5em;font-size:22px;line-height:1.45;margin:10px 0}
+.dots{letter-spacing:6px;color:#ffd166;min-height:1.5em}
+.fl{position:fixed;bottom:-40px;z-index:1;pointer-events:none;animation:up linear forwards}
+@keyframes up{to{transform:translateY(-115vh) rotate(25deg);opacity:0}}
+#no{position:fixed}
+#link{width:92%;font-size:13px;margin-top:10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="setup">
+  <h1>💌 Sweet words maker</h1>
+  <p>Make a little surprise to send.</p>
+  <input id="to" placeholder="Her name" maxlength="30" aria-label="Her name"><br>
+  <input id="from" placeholder="Your name" maxlength="30" aria-label="Your name"><br>
+  <input id="extra" placeholder="Optional: add your own line" maxlength="120" aria-label="Your own line"><br>
+  <button onclick="begin()">Preview it</button>
+  <button class="alt" onclick="share()">🔗 Get link to send</button>
+  <input id="link" readonly hidden aria-label="Share link">
+</main>
+
+<main id="show" hidden>
+  <h1 id="hi"></h1>
+  <p id="sub">I made you something. Tap the heart. 👇</p>
+  <button id="heart" onclick="next()" aria-label="Tap for a sweet line">💖</button>
+  <div id="line" aria-live="polite"></div>
+  <div class="dots" id="dots"></div>
+
+  <div id="final" hidden>
+    <p style="font-size:20px">Serious question: are you smiling right now? 😊</p>
+    <button id="yes" onclick="yes()">Yes 😄</button>
+    <button id="no" class="alt" onclick="noClick()">No</button>
+  </div>
+  <div id="end" hidden>
+    <p style="font-size:24px;color:#fff" id="endmsg"></p>
+    <button class="alt" onclick="location.reload()">↻ Again</button>
+  </div>
+</main>
+
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var TO = "", FROM = "", EXTRA = "", i = 0, dodges = 0;
+var qs; try { qs = new URLSearchParams(location.search); } catch (e) { qs = new URLSearchParams(""); }
+
+var lines = [
+  "You have a smile that makes ordinary days feel like holidays.",
+  "Your laugh is officially my favourite sound.",
+  "You’re the kind of person people feel lucky to know.",
+  "Smart, kind and fun? That’s a rare combination, and you’ve got it.",
+  "Even a simple ‘hello’ from you can fix a bad day.",
+  "If sweetness were a subject, you’d graduate with honours.",
+  "The world is a little brighter with you in it."
+];
+
+function begin() {
+  TO = $("to").value.trim() || qs.get("to") || "you";
+  FROM = $("from").value.trim() || qs.get("from") || "";
+  EXTRA = $("extra").value.trim() || qs.get("msg") || "";
+  $("hi").textContent = "Hey " + TO + " 💕";
+  $("setup").hidden = true; $("show").hidden = false;
+}
+if (qs.get("to")) begin(); // opened from a shared link: skip the setup screen
+
+function next() {
+  if (i < lines.length) {
+    $("line").textContent = lines[i]; i++;
+    $("dots").textContent = new Array(i + 1).join("♥ ");
+    $("sub").textContent = i + " of " + lines.length;
+    hearts(8);
+  }
+  if (i === lines.length) {
+    setTimeout(function () {
+      $("heart").hidden = true; $("sub").hidden = true;
+      if (EXTRA) $("line").textContent = EXTRA;
+      $("final").hidden = false;
+    }, 3500);
+  }
+}
+
+function noClick() { yes(); } // the button runs away, so this only fires after a lot of dodging
+function dodge() {
+  dodges++;
+  if (dodges > 6) { $("no").textContent = "Fine, yes 😄"; $("no").style.position = "static"; return; }
+  var b = $("no");
+  b.style.left = Math.random() * (innerWidth - 120) + "px";
+  b.style.top = Math.random() * (innerHeight - 70) + "px";
+}
+$("no").addEventListener("pointerenter", dodge);
+$("no").addEventListener("touchstart", function (e) { if (dodges <= 6) { e.preventDefault(); dodge(); } }, { passive: false });
+
+function yes() {
+  $("final").hidden = true; $("line").hidden = true; $("dots").hidden = true; $("end").hidden = false;
+  $("endmsg").textContent = "Mission accomplished: make you smile ✅" + (FROM ? " — " + FROM : "");
+  hearts(60);
+}
+
+function hearts(n) {
+  var e = ["💖", "💕", "💗", "✨", "🌸"];
+  for (var k = 0; k < n; k++) {
+    var h = document.createElement("span");
+    h.className = "fl"; h.textContent = e[Math.floor(Math.random() * e.length)];
+    h.style.left = Math.random() * 100 + "vw";
+    h.style.fontSize = 18 + Math.random() * 26 + "px";
+    h.style.animationDuration = 3 + Math.random() * 3 + "s";
+    h.style.animationDelay = Math.random() * 0.8 + "s";
+    document.body.appendChild(h);
+    setTimeout(function (x) { x.remove(); }.bind(null, h), 7000);
+  }
+}
+setInterval(function(){ if (!$("show").hidden) hearts(1); }, 1200);
+
+function share() {
+  var to = $("to").value.trim() || "you";
+  var u = location.origin + location.pathname + "?to=" + encodeURIComponent(to) +
+    "&from=" + encodeURIComponent($("from").value.trim()) +
+    ($("extra").value.trim() ? "&msg=" + encodeURIComponent($("extra").value.trim()) : "");
+  var box = $("link"); box.value = u; box.hidden = false; box.select();
+  try { navigator.clipboard.writeText(u); } catch (e) {}
+}
+</script>
+</body>
+</html>
